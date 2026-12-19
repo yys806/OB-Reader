@@ -614,6 +614,7 @@ export class AnnotationVaultStore {
   }
 
   upsertProgressInContent(content: string, progress: BookProgress): string {
+    content = content.replace(/\r\n/g, "\n"); // CRLF 文件（Windows 手写）也能认到 frontmatter
     const progressFields = this.buildProgressFrontmatterFields(progress);
     const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
 
@@ -663,6 +664,7 @@ export class AnnotationVaultStore {
 
   /** 在 frontmatter 中写入 / 覆盖 epub-source */
   upsertEpubSourceInContent(content: string, epubFilePath: string): string {
+    content = content.replace(/\r\n/g, "\n"); // CRLF 文件（Windows 手写）也能认到 frontmatter
     const line = `epub-source: ${this.yamlQuote(epubFilePath)}`;
     const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
     if (!fmMatch) {
