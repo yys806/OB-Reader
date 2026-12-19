@@ -1,0 +1,465 @@
+{
+  "commands": {
+    "openBookshelf": "EPUB 本棚を開く",
+    "openReader": "EPUB リーダーで開く"
+  },
+  "ribbon": {
+    "bookshelf": "EPUB 本棚"
+  },
+  "notice": {
+    "selectEpubFirst": "先に .epub ファイルを選択してください",
+    "gotoEpubFailed": "EPUB 原文へジャンプできません",
+    "bookshelfDisabled": "EPUB 本棚は設定で無効になっています",
+    "bookshelfOpenFailed": "サイドバー本棚を開けません",
+    "epubNotFound": "EPUB ファイルが見つかりません: {{path}}",
+    "convertDone": "{{count}} 件の抜粋ファイルを更新しました",
+    "convertNone": "変換が必要な抜粋ファイルはありません",
+    "convertFailed": "抜粋リンクの変換に失敗しました。コンソールを確認してください",
+    "checkDone": "{{count}} 件の抜粋ファイルを確認しました。問題はありません",
+    "checkIssues": "{{count}} 件の抜粋ファイルに問題があります。ダイアログを確認してください",
+    "checkFailed": "抜粋メタデータの確認に失敗しました。コンソールを確認してください",
+    "gotoFailed": "原文の位置へジャンプできません",
+    "fixedLayoutWarning": "この EPUB は固定レイアウトです。専用リーダーと表示が異なる場合があります。",
+    "progressSaveFailed": "読書進捗の保存に失敗しました（{{path}}）。抜粋フォルダが書き込み可能か確認してください",
+    "updated": "更新しました",
+    "copyFailed": "コピーに失敗しました",
+    "fontMissing": "この端末にフォント「{{font}}」が見つかりません。ダウンロード中…",
+    "fontDownloadProgress": "フォント「{{font}}」をダウンロード中（{{current}}/{{total}}）… {{percent}}%",
+    "fontDownloadProgressBusy": "フォント「{{font}}」をダウンロード中（{{current}}/{{total}}）…",
+    "fontDownloaded": "フォント「{{font}}」の準備ができました",
+    "fontDownloadFailed": "フォント「{{font}}」のダウンロードに失敗しました。ネットワークを確認して再試行してください",
+    "fontImported": "フォント「{{font}}」をインポートしました",
+    "fontImportFailed": "フォントのインポートに失敗しました",
+    "fontDeleted": "フォント「{{font}}」を削除しました",
+    "fontUnsupportedFormat": "未対応のフォント形式です。.ttf / .otf / .woff / .woff2 を使用してください",
+    "fontApplyFailed": "フォント「{{font}}」の適用に失敗しました。Chromium で読み込めない可能性があります。再インポートするか別のフォントを試してください",
+    "fontApplying": "フォント「{{font}}」を適用しています…（大きいファイルのためお待ちください）",
+    "highlighted": "ハイライトしました",
+    "highlightedAndInserted": "ハイライトし、「{{name}}」に挿入しました",
+    "annotationSaved": "注釈を保存しました",
+    "annotationDeleted": "注釈を削除しました",
+    "parseGotoFailed": "抜粋ジャンプリンクを解析できません。再注釈するか抜粋形式を確認してください",
+    "insertedAndCopied": "「{{name}}」に挿入し、抜粋をコピーしました",
+    "readingModeCopied": "対象ノートは閲覧モードです。クリップボードにコピーしました",
+    "copiedExcerpt": "抜粋をコピーしました",
+    "exportDone": "抜粋のエクスポートを保存しました",
+    "largeFileMobile": "このEPUBは非常に大きいため、モバイルではメモリ制限により開けない場合があります。"
+  },
+  "bookshelf": {
+    "title": "EPUB 本棚",
+    "heading": "EPUB 本棚",
+    "empty": "Vault に EPUB ファイルが見つかりません。",
+    "lastRead": "前回の閲覧: {{chapter}} · {{date}}",
+    "readTime": "読了 {{time}}",
+    "unknownChapter": "不明な章",
+    "finished": "読了",
+    "markFinished": "読了にする",
+    "unmarkFinished": "読了を解除",
+    "unknownAuthor": "作者不明",
+    "noCover": "表紙なし",
+    "statsSummary": "{{books}} 冊 · {{days}} 日 · 合計 {{time}}"
+  },
+  "reader": {
+    "sidebar": {
+      "toc": "目次",
+      "search": "検索",
+      "annotations": "注釈",
+      "bookmarks": "ブックマーク"
+    },
+    "toolbar": {
+      "toggleToc": "目次の表示切替",
+      "openReadingSettings": "閲覧設定",
+      "openSearch": "本文検索",
+      "addBookmark": "ブックマークを追加",
+      "removeBookmark": "ブックマークを削除",
+      "fontSmaller": "フォントを小さく",
+      "fontLarger": "フォントを大きく",
+      "sidePaddingSmaller": "左右余白を減らす",
+      "sidePaddingLarger": "左右余白を増やす",
+      "sidePaddingPx": "左右余白：{{px}} px",
+      "flowPaginated": "ページ送り",
+      "flowScrolled": "スクロール",
+      "toggleFlow": "閲覧モードの切替",
+      "prevPage": "前のページ",
+      "nextPage": "次のページ",
+      "historyBack": "ジャンプ履歴に戻る",
+      "historyForward": "ジャンプ履歴へ進む",
+      "highlight": "ハイライト",
+      "highlightOpacity": "ハイライトの不透明度",
+      "highlightOpacityPercent": "ハイライトの不透明度 {{percent}}%",
+      "autoPaste": "コピー時に開いている Markdown ノートへ自動挿入",
+      "autoPasteOn": "自動貼り付け ON",
+      "autoPasteOff": "自動貼り付け OFF",
+      "autoPasteOnDesc": "自動貼り付け ON: 抜粋を Markdown に挿入",
+      "autoPasteOffDesc": "自動貼り付け OFF: 抜粋はクリップボードのみ"
+    },
+    "readingSettings": {
+      "title": "閲覧設定",
+      "fontSize": "フォントサイズ",
+      "fontSizePx": "フォントサイズ {{px}} px",
+      "fontFamily": "本文フォント",
+      "sidePadding": "左右余白",
+      "sidePaddingPx": "左右余白 {{px}} px",
+      "lineHeight": "行間",
+      "paragraphSpacing": "段落間隔",
+      "letterSpacing": "字間",
+      "readingTheme": "閲覧テーマ"
+    },
+    "search": {
+      "placeholder": "この本を検索…",
+      "button": "検索",
+      "clear": "検索をクリア",
+      "prev": "前の一致",
+      "next": "次の一致",
+      "running": "検索中…",
+      "noResults": "一致なし",
+      "failed": "検索に失敗しました",
+      "resultCount": "{{current}} / {{total}}"
+    },
+    "bookmarks": {
+      "heading": "ブックマーク",
+      "empty": "ブックマークはありません",
+      "jump": "移動",
+      "remove": "削除",
+      "added": "ブックマークを追加しました",
+      "removed": "ブックマークを削除しました",
+      "pageBadge": "ブックマーク済み（クリックで削除）",
+      "noLocation": "位置が不明なためブックマークできません"
+    },
+    "loading": "EPUB を読み込み中…",
+    "loadFailed": "読み込み失敗: {{error}}",
+    "contextMenu": {
+      "copy": "コピー",
+      "copyTitle": "現在の抜粋形式でクリップボードにコピー",
+      "highlightDot": "ハイライト · {{color}}",
+      "copyDot": "コピー · {{color}}",
+      "annotate": "注釈",
+      "annotateTitle": "考えを書く",
+      "changeColor": "{{color}} に変更",
+      "editThought": "考えを編集",
+      "addThought": "考えを追加",
+      "delete": "削除",
+      "viewEditThought": "{{type}} · 考えを表示/編集"
+    },
+    "notes": {
+      "countFiltered": "計 {{filtered}} 件",
+      "countFilteredOf": "計 {{filtered}} / {{total}} 件",
+      "expandAll": "すべて展開",
+      "collapseAll": "すべて折りたたむ",
+      "expandAllTitle": "すべての章を展開",
+      "collapseAllTitle": "すべての章を折りたたむ",
+      "searchPlaceholder": "注釈を検索…",
+      "filterAll": "すべて",
+      "filterAllTitle": "色とタイプのフィルタを解除",
+      "filterHighlightOnly": "ハイライトのみ",
+      "jump": "ジャンプ",
+      "edit": "編集",
+      "delete": "削除",
+      "empty": "注釈はまだありません。テキストを選択してハイライトまたは考えを追加してください。",
+      "noMatch": "一致する注釈がありません。",
+      "loadFailed": "注釈の読み込みに失敗しました。後でもう一度お試しください。",
+      "inlineEditPlaceholder": "ノートを直接編集…"
+    },
+    "modal": {
+      "editAnnotation": "注釈を編集",
+      "deleteAnnotation": "注釈を削除",
+      "deleteConfirm": "この注釈を削除しますか？\n「{{preview}}」"
+    },
+    "unknownChapter": "不明な章"
+  },
+  "modal": {
+    "common": {
+      "cancel": "キャンセル",
+      "save": "保存",
+      "delete": "削除",
+      "close": "閉じる",
+      "dontAskAgain": "今後表示しない"
+    },
+    "note": {
+      "title": "考えを書く",
+      "editTitle": "考えを編集",
+      "highlightColor": "ハイライト色",
+      "noteType": "考えのタイプ",
+      "placeholder": "ここに考え、疑問、連想を書いてください…",
+      "draftFound": "未保存の下書きがあります",
+      "draftRecover": "下書きを復元",
+      "draftRestored": "前回未送信の内容を復元しました",
+      "floatTip": "最小化中 — クリックで続きを書く"
+    },
+    "excerptCheck": {
+      "title": "抜粋メタデータの確認",
+      "summaryOk": "{{count}} 件の抜粋ファイルを確認しました。問題はありません。",
+      "summaryIssues": "{{count}} 件の抜粋ファイルを確認しました。{{issues}} 件に問題があります。",
+      "epubSource": "epub-source: {{value}}",
+      "localEpub": "同階層 EPUB: {{value}}",
+      "expectedPath": "想定パス: {{value}}"
+    },
+    "excerptConflict": {
+      "title": "抜粋ファイルが外部で変更されました",
+      "message": "「{{path}}」がプラグイン外で編集されました。どう統合しますか？",
+      "merge": "注釈を統合",
+      "overwrite": "プラグイン版で上書き",
+      "keepExternal": "外部ファイルを保持"
+    },
+    "excerptExport": {
+      "title": "抜粋をエクスポート",
+      "epubFilter": "書籍で絞り込み",
+      "allBooks": "すべての書籍",
+      "since": "開始日 (YYYY-MM-DD)",
+      "until": "終了日 (YYYY-MM-DD)",
+      "format": "形式",
+      "formatCsv": "CSV",
+      "formatMarkdown": "Markdown",
+      "formatPlain": "プレーンテキスト",
+      "export": "エクスポート"
+    }
+  },
+  "settings": {
+    "language": {
+      "name": "表示言語",
+      "desc": "プラグイン UI の言語。Vault 内の既存抜粋ファイルには影響しません",
+      "auto": "Obsidian に従う"
+    },
+    "group": {
+      "expand": "グループを展開",
+      "collapse": "グループを折りたたむ"
+    },
+    "groups": {
+      "reader": {
+        "title": "リーダー",
+        "desc": "コア閲覧機能（プラグインの無効化はコミュニティプラグイン設定で行ってください）"
+      },
+      "annotations": {
+        "title": "注釈と抜粋",
+        "desc": "ハイライト、考え、抜粋書き出し、注釈サイドバー。オフ時は選択コピーのみ（色任意）、ハイライトと抜粋書き込み不可",
+        "scopeLabel": "有効時に利用可能:",
+        "scopeItems": {
+          "highlights": "テキストハイライトと 5 種類の考え",
+          "export": "抜粋 Markdown の自動書き出し",
+          "sidebar": "注釈サイドバーリスト",
+          "progress": "抜粋 frontmatter への読書進捗"
+        }
+      },
+      "bookshelf": {
+        "title": "本棚とショートカット",
+        "desc": "サイドバー本棚、リボンアイコン、関連コマンド",
+        "scopeLabel": "有効時に利用可能:",
+        "scopeItems": {
+          "ribbon": "リボン「EPUB 本棚」アイコン",
+          "command": "コマンド「EPUB 本棚を開く」",
+          "view": "サイドバー本棚ビュー"
+        },
+        "note": "「EPUB リーダーで開く」はリーダーコア機能で、この切替の影響を受けません。"
+      }
+    },
+    "sourceLinkFormat": {
+      "name": "抜粋リンク形式",
+      "desc": "選択コピーと新規注釈に使用；",
+      "warn": "変更すると新規編集時に既存注釈も更新されます。先に抜粋フォルダをバックアップしてください。"
+    },
+    "formatTable": {
+      "format": "形式",
+      "pros": "利点",
+      "cons": "欠点"
+    },
+    "defaultExcerptColor": {
+      "name": "デフォルトハイライト色",
+      "desc": "色を保存しない形式（本文 + 末尾「ソース」、リンクを本文に、プレーンテキスト）の解析・変換時に使うハイライト色"
+    },
+    "defaultFlow": {
+      "name": "デフォルト閲覧モード",
+      "desc": "ページ送りまたはスクロール",
+      "paginated": "ページ送り",
+      "scrolled": "スクロール"
+    },
+    "fontSize": {
+      "name": "デフォルトフォントサイズ",
+      "desc": "リーダー本文のフォントサイズ（px）"
+    },
+    "readingFont": {
+      "name": "本文フォント",
+      "desc": "EPUB 本文のフォント。源ノ角ゴシック / 霞鹜文楷などは未インストール時に自動ダウンロードしてプラグインフォルダへキャッシュします"
+    },
+    "customFonts": {
+      "name": "カスタムフォント",
+      "desc": "ローカルの .ttf / .otf / .woff / .woff2 をインポートすると、本文フォント一覧に表示されます",
+      "import": "フォントをインポート",
+      "delete": "削除",
+      "empty": "カスタムフォントはまだありません"
+    },
+    "sidePadding": {
+      "name": "左右余白",
+      "desc": "本文の左右パディング（px）。ツールバーの ◧-/◧+ で調整できます"
+    },
+    "readingTheme": {
+      "name": "デフォルト閲覧テーマ",
+      "desc": "EPUB 本文の背景と文字色"
+    },
+    "toolbarPlacement": {
+      "name": "ツールバー位置",
+      "desc": "上部: リーダー内にツールバーと進捗；下部: Obsidian ステータスバーに固定",
+      "top": "上部",
+      "bottom": "下部"
+    },
+    "autoPaste": {
+      "name": "抜粋の自動貼り付け",
+      "desc": "オン時、コピーした抜粋を最近編集した Markdown ノートに挿入。リーダーツールバーで素早く切替可能"
+    },
+    "excerptFolder": {
+      "name": "抜粋フォルダ",
+      "desc": "抜粋 Markdown の保存先。読書進捗は各書籍の抜粋 frontmatter に書き込みます。{filefolder}（EPUB ディレクトリ）対応、例: {filefolder}/anno。",
+      "warn": "EPUB やフォルダ移動後は、抜粋 frontmatter の epub-source を手動更新しないとタイトルリンクが無効になります。"
+    },
+    "excerptFilename": {
+      "name": "抜粋ファイル名",
+      "placeholder": "「{title}」抜粋.md",
+      "desc": "新規抜粋の Markdown ファイル名。{title}（拡張子なし書名）、{filenameNoExt}（拡張子なしEPUBファイル名）、{filename}（EPUBファイル名、例 demo.epub）に対応。",
+      "examples": "例: 「{title}」抜粋.md、{filenameNoExt}-notes.md、{filename}.md"
+    },
+    "excerptCalloutOpacity": {
+      "name": "抜粋 callout 背景の不透明度",
+      "desc": "抜粋ファイル内 ob-epub callout 背景の濃さ"
+    },
+    "convertLinks": {
+      "name": "既存抜粋リンクを変換",
+      "button": "今すぐ変換",
+      "desc": "抜粋フォルダ内のすべての抜粋ファイルを選択形式に一括変換。{filefolder} 使用時は Vault 内の該当ファイルをスキャン。",
+      "warn": "変換は抜粋ファイルを書き換えます。先にバックアップしてください。"
+    },
+    "checkMetadata": {
+      "name": "抜粋メタデータを確認",
+      "desc": "抜粋 frontmatter の epub-source が存在する EPUB を指すか確認。欠落・無効時のみ {filefolder} 規則で同階層 EPUB を検索",
+      "button": "確認を開始"
+    },
+    "exportExcerpts": {
+      "name": "抜粋をエクスポート",
+      "desc": "書籍・日付で絞り込み、CSV / Markdown / プレーンテキストで出力",
+      "button": "エクスポート…"
+    },
+    "mobile": {
+      "name": "モバイル対応",
+      "desc": "Obsidian モバイルでも基本閲覧可能。フォント取り込みなど一部機能はデスクトップ専用です"
+    },
+    "highlightOpacity": {
+      "name": "EPUB ハイライト不透明度",
+      "desc": "リーダー内ハイライト層の不透明度"
+    },
+    "confirmDeleteAnnotation": {
+      "name": "注釈削除前に確認する",
+      "desc": "オフにすると削除時の確認ダイアログを省略します。ダイアログの「今後表示しない」でも設定できます"
+    },
+    "noteTypes": {
+      "heading": "考えのタイプ",
+      "desc": "注釈時に選べる 5 分類。名称とアイコン変更は新旧注釈に反映",
+      "fieldDesc": "アイコンと表示名（内部 ID: {{id}}）",
+      "reset": "デフォルトの考えタイプに戻す"
+    },
+    "noteIcon": {
+      "heading": "考えアイコン",
+      "size": "アイコンサイズ",
+      "sizeDesc": "余白考えアイコンの直径（{{min}}–{{max}} px）",
+      "offsetX": "水平位置",
+      "offsetXDesc": "ハイライト右端からのオフセット（{{min}} ~ +{{max}} px、正で右）",
+      "offsetY": "垂直位置",
+      "offsetYDesc": "ハイライトの垂直中央からのオフセット（{{min}}〜+{{max}} px、正の値で下へ）"
+    },
+    "formats": {
+      "callout-title": {
+        "label": "Callout + タイトルリンク",
+        "desc": "> [!ob-epub|色] [[書名.epub#cfi=...|章]] + 本文；callout ハイライト色を保持",
+        "pros": "構造が明確、ハイライト色を保持",
+        "cons": "行数が多い、callout テーマ依存"
+      },
+      "inline-suffix": {
+        "label": "本文 + 末尾「ソース」",
+        "desc": "本文の後に [[書名.epub#cfi=...|ソース]]；色非保存、解析・変換時はデフォルト色",
+        "pros": "本文がコンパクト、改行を保持",
+        "cons": "色なし、リンクが目立ちにくい"
+      },
+      "inline-colored": {
+        "label": "色付き本文 + 末尾「ソース」",
+        "desc": "<span style=\"color:…\">本文</span> [[書名.epub#cfi=...|ソース]]；span で色を保持",
+        "pros": "5 色を保持、比較的コンパクト",
+        "cons": "HTML 書き出しで色が失われる場合あり"
+      },
+      "wiki-text-alias": {
+        "label": "リンクを本文に",
+        "desc": "[[書名.epub#cfi=...|抜粋全文]] 1 行；色非保存",
+        "pros": "最もシンプルな 1 行",
+        "cons": "複数行が結合、色なし"
+      },
+      "plain-text": {
+        "label": "プレーンテキスト",
+        "desc": "抜粋本文のみ、リンク・装飾なし、外部へのコピーに便利",
+        "pros": "書き出しに有利、本文が最もクリーン",
+        "cons": "原文へ戻れない、色なし"
+      }
+    }
+  },
+  "excerpt": {
+    "linkAlias": "ソース",
+    "gotoAlias": "原文に戻る",
+    "wikiTextAlias": "抜粋全文",
+    "gotoTitle": "EPUB 原文へジャンプ",
+    "gotoClickTitle": "クリックで EPUB 原文へジャンプ",
+    "excerptHeading": "# 「{{title}}」抜粋",
+    "chapterToc": "## 目次"
+  },
+  "excerptCheck": {
+    "issues": {
+      "missing-epub-source": "frontmatter フィールド epub-source がありません",
+      "epub-source-not-found": "epub-source が存在しない EPUB を指しています",
+      "local-epub-not-found": "抜粋フォルダ規則で同階層に該当 EPUB が見つかりません",
+      "excerpt-location-mismatch": "抜粋ファイルが現在の設定の保存パスにありません",
+      "epub-source-local-mismatch": "epub-source が抜粋位置から推定した EPUB パスと一致しません"
+    }
+  },
+  "defaults": {
+    "excerptFilename": "「{title}」抜粋.md",
+    "unknownChapter": "不明な章",
+    "readingThemes": {
+      "obsidian": "Obsidian に従う",
+      "white": "白",
+      "yellow": "目に優しい黄",
+      "green": "目に優しい緑",
+      "sepia": "セピア",
+      "dark": "ダーク"
+    },
+    "readingFonts": {
+      "obsidian": "Obsidian に従う",
+      "systemSans": "ゴシック",
+      "systemSerif": "明朝",
+      "systemKai": "楷書",
+      "systemFangSong": "仿宋",
+      "systemYuan": "丸ゴシック",
+      "notoSans": "源ノ角ゴシック",
+      "notoSerif": "源ノ明朝",
+      "lxgwWenKai": "霞鹜文楷",
+      "lxgwWenKaiScreen": "霞鹜文楷（画面向け）",
+      "literata": "Literata",
+      "firaSans": "Fira Sans"
+    },
+    "noteTypes": {
+      "note": "メモ",
+      "inspiration": "ひらめき",
+      "practice": "実践予定",
+      "revisit": "再読",
+      "question": "疑問"
+    },
+    "highlightColors": {
+      "yellow": "黄",
+      "red": "赤",
+      "green": "緑",
+      "blue": "青",
+      "purple": "紫"
+    }
+  },
+  "time": {
+    "hours": "{{n}}時間",
+    "minutes": "{{n}}分",
+    "seconds": "{{n}}秒"
+  },
+  "errors": {
+    "excerptFolderUnset": "抜粋フォルダが設定されていません"
+  }
+}
