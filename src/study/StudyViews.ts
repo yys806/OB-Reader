@@ -8,13 +8,20 @@ import {
   normalizePath,
 } from "obsidian";
 import type ObEpubPlugin from "../main";
+import { ConfirmModal } from "../ConfirmModal";
 import { EpubMetaCache } from "../EpubMetaCache";
 import { ProgressStore } from "../ProgressStore";
 import {
   DOUBAN_SEARCH,
+  MEDIA_COVERS,
   MEDIA_FOLDER,
+  MEDIA_NOTES,
   MEDIA_SITE,
+  MEDIA_TRASH,
+  READING_EPUBS,
   READING_FOLDER,
+  READING_NOTES,
+  READING_TRASH,
   YOUKU_SEARCH,
   debounce,
   firstStr,
@@ -26,6 +33,7 @@ import {
   setFrontmatter,
   starText,
   str,
+  tagList,
   todayStr,
   writeBody,
 } from "./studyUtils";
@@ -54,6 +62,8 @@ const READING_SORTS: Array<[string, string]> = [
   ["nameAsc", "书名 A→Z"],
   ["ratingDesc", "评分 高→低"],
   ["percentDesc", "阅读进度 高→低"],
+  ["finishDesc", "看完日期 新→旧"],
+  ["finishAsc", "看完日期 旧→新"],
   ["custom", "自定义（拖动排序）"],
 ];
 
@@ -149,6 +159,9 @@ abstract class StudyBaseView extends ItemView {
   protected detailEl!: HTMLElement;
   protected countEl!: HTMLElement;
   protected toolbarEl!: HTMLElement;
+  protected searchSlot: HTMLElement | null = null;
+  protected searchInputEl: HTMLInputElement | null = null;
+  protected searchTimer: number | null = null;
   protected state: ViewState = {
     query: "",
     status: "全部",
@@ -230,6 +243,8 @@ abstract class StudyBaseView extends ItemView {
     newBtn.addEventListener("click", () => this.onNewClick());
 
     this.toolbarEl = header.createDiv({ cls: "study-toolbar" });
+    // 搜索框放在工具栏外面单独一层，render() 清空 toolbarEl 时不会把它一起拆掉（否则打一个字就丢焦点）
+    this.searchSlot = header.createDiv({ cls: "study-search-slot" });
 
     const body = this.root.createDiv({ cls: "study-body" });
     this.gridEl = body.createDiv({ cls: "study-grid" });
@@ -248,18 +263,76 @@ abstract class StudyBaseView extends ItemView {
     this.detailEl.empty();
   }
 
-  protected renderSearchInput(): HTMLInputElement {
-    const input = this.toolbarEl.createEl("input", {
-      type: "search",
-      cls: "study-search",
-      attr: { placeholder: "搜索…" },
+  /** 右键卡片 → 确认 → 把笔记（连同封面图）移到同目录下的「回收站」子文件夹，可手动移回 */
+  protected attachTrashMenu(card: HTMLElement, file: TFile, label: string): void {
+    card.addEventListener("contextmenu", (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      new ConfirmModal(
+        this.app,
+        "移到回收站",
+        `把「${label}」移到「${file.parent?.name ?? ""}/回收站」？之后想恢复，从回收站文件夹里移回来就行。`,
+        () => void this.moveToTrash(file),
+        { confirmLabel: "删除" }
+      ).open();
     });
-    input.value = this.state.query;
-    input.addEventListener("input", () => {
-      this.state.query = input.value.trim();
+  }
+
+  private async moveToTrash(file: TFile): Promise<void> {
+    const isBook = isUnderFolder(file.path, READING_FOLDER);
+    const trashPath = normalizePath(isBook ? READING_TRASH : MEDIA_TRASH);
+    try {
+      if (!(await this.app.vault.adapter.exists(trashPath))) {
+        await this.app.vault.createFolder(trashPath);
+      }
+      const { fm } = await readNote(this.app, file);
+      const coverRel = firstStr(fm.封面);
+      if (coverRel) {
+        const cover = this.app.vault.getAbstractFileByPath(normalizePath(coverRel));
+        if (cover instanceof TFile) {
+          const target = normalizePath(trashPath + "/" + cover.name);
+          if (!this.app.vault.getAbstractFileByPath(target)) {
+            await this.app.fileManager.renameFile(cover, target);
+          }
+        }
+      }
+      const dest = normalizePath(trashPath + "/" + file.name);
+      const existing = this.app.vault.getAbstractFileByPath(dest);
+      if (existing instanceof TFile) await this.app.vault.delete(existing);
+      await this.app.fileManager.renameFile(file, dest);
+      if (this.selectedKey === file.path) this.closeDetail();
+      new Notice(`已移到回收站：${label}`);
       void this.render();
-    });
-    return input;
+    } catch (err) {
+      console.error("shufang: move to trash failed", err);
+      new Notice("移到回收站失败，详情看控制台日志");
+    }
+  }
+
+  protected renderSearchInput(): HTMLInputElement {
+    const slot = this.searchSlot ?? this.toolbarEl;
+    if (!this.searchInputEl) {
+      const input = slot.createEl("input", {
+        type: "search",
+        cls: "study-search",
+        attr: { placeholder: "搜索…" },
+      });
+      input.addEventListener("input", () => {
+        const v = input.value;
+        if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
+        // 打字时不重建整个视图，防抖后再筛
+        this.searchTimer = window.setTimeout(() => {
+          this.searchTimer = null;
+          this.state.query = v.trim();
+          void this.render();
+        }, 160);
+      });
+      this.searchInputEl = input;
+    } else if (this.searchInputEl.parentElement !== slot) {
+      slot.appendChild(this.searchInputEl);
+    }
+    if (this.searchInputEl.value !== this.state.query) this.searchInputEl.value = this.state.query;
+    return this.searchInputEl;
   }
 
   protected renderTabs(options: string[], current: string, onPick: (v: string) => void): void {
@@ -326,12 +399,13 @@ interface BookItem {
   author: string;
   coverUrl: string | null;
   status: string;
-  category: string;
+  categories: string[];
   rating: number | null;
   intro: string;
   body: string;
   percent: number;
   lastRead: string;
+  finishDate: string;
   order: number | null;
 }
 
@@ -359,18 +433,18 @@ export class ReadingLibraryView extends StudyBaseView {
 
   protected matches(file: TFile): boolean {
     return (
-      (file.extension === "md" && isUnderFolder(file.path, READING_FOLDER)) ||
-      (file.extension === "epub" && isUnderFolder(file.path, READING_FOLDER))
+      (file.extension === "md" && isUnderFolder(file.path, READING_NOTES)) ||
+      (file.extension === "epub" && isUnderFolder(file.path, READING_EPUBS))
     );
   }
 
   protected matchesPath(path: string): boolean {
-    return isUnderFolder(path, READING_FOLDER);
+    return isUnderFolder(path, READING_NOTES) || isUnderFolder(path, READING_EPUBS);
   }
 
   protected onNewClick(): void {
     new StudyPromptModal(this.app, "新建书籍", "书名", async (title) => {
-      const folder = normalizePath(READING_FOLDER);
+      const folder = normalizePath(READING_NOTES);
       if (!(await this.app.vault.adapter.exists(folder))) {
         await this.app.vault.createFolder(folder).catch(() => undefined);
       }
@@ -402,11 +476,11 @@ export class ReadingLibraryView extends StudyBaseView {
     const app = this.app;
     const mdFiles = app.vault
       .getMarkdownFiles()
-      .filter((f) => isDirectChild(f.path, READING_FOLDER))
+      .filter((f) => isDirectChild(f.path, READING_NOTES))
       .sort((a, b) => a.basename.localeCompare(b.basename));
     const epubFiles = app.vault
       .getFiles()
-      .filter((f) => f.extension === "epub" && isDirectChild(f.path, READING_FOLDER))
+      .filter((f) => f.extension === "epub" && isDirectChild(f.path, READING_EPUBS))
       .sort((a, b) => a.basename.localeCompare(b.basename));
 
     const items: BookItem[] = [];
@@ -441,12 +515,13 @@ export class ReadingLibraryView extends StudyBaseView {
         author: firstStr(fm.作者),
         coverUrl,
         status,
-        category: firstStr(fm.分类),
+        categories: tagList(fm.分类),
         rating: num(fm.评分),
         intro: str(fm.简介),
         body,
         percent,
         lastRead: progress?.lastRead ?? "",
+        finishDate: firstStr(fm.看完日期),
         order: num(fm.顺序),
       });
     }
@@ -472,12 +547,13 @@ export class ReadingLibraryView extends StudyBaseView {
         author: meta?.author ?? "",
         coverUrl: meta?.coverUrl ?? null,
         status,
-        category: "",
+        categories: [],
         rating: null,
         intro: "",
         body: "",
         percent,
         lastRead: progress?.lastRead ?? "",
+        finishDate: "",
         order: null,
       });
     }
@@ -496,6 +572,10 @@ export class ReadingLibraryView extends StudyBaseView {
         return list.sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1) || byTitle(a, b));
       case "percentDesc":
         return list.sort((a, b) => b.percent - a.percent || byTitle(a, b));
+      case "finishDesc":
+        return list.sort((a, b) => (b.finishDate || "").localeCompare(a.finishDate || "") || byTitle(a, b));
+      case "finishAsc":
+        return list.sort((a, b) => (a.finishDate || "9999").localeCompare(b.finishDate || "9999") || byTitle(a, b));
       case "custom":
         return list.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || byTitle(a, b));
       default: {
@@ -517,16 +597,16 @@ export class ReadingLibraryView extends StudyBaseView {
     const all = await this.collect();
     if (token !== this.renderToken) return;
 
-    const categories = Array.from(new Set(all.map((i) => i.category).filter(Boolean))).sort();
+    const categories = Array.from(new Set(all.flatMap((i) => i.categories))).sort();
     const q = this.state.query.toLowerCase();
     const filtered = all.filter((i) => {
       if (this.state.status !== "全部" && i.status !== this.state.status) return false;
-      if (this.state.category !== "全部" && i.category !== this.state.category) return false;
+      if (this.state.category !== "全部" && !i.categories.includes(this.state.category)) return false;
       if (this.state.rating !== "all") {
         const min = Number(this.state.rating);
         if ((i.rating ?? 0) < min) return false;
       }
-      if (q && !`${i.title} ${i.author} ${i.category}`.toLowerCase().includes(q)) return false;
+      if (q && !`${i.title} ${i.author} ${i.categories.join(" ")}`.toLowerCase().includes(q)) return false;
       return true;
     });
     const sorted = this.sortItems(filtered);
@@ -583,6 +663,8 @@ export class ReadingLibraryView extends StudyBaseView {
         metaRow.createEl("span", { cls: "study-stars", text: starText(item.rating) });
       }
       const onPick = () => void this.openDetailForItem(item);
+      const noteFile = item.noteFile ?? (this.app.vault.getAbstractFileByPath(item.key) as TFile | null);
+      if (noteFile) this.attachTrashMenu(card, noteFile, item.title);
       card.addEventListener("click", onPick);
       card.addEventListener("keydown", (e: KeyboardEvent) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -634,7 +716,7 @@ export class ReadingLibraryView extends StudyBaseView {
     this.openDetail();
     const all = await this.collect();
     const current = all.find((i) => i.key === item.key) ?? item;
-    const categories = Array.from(new Set(all.map((i) => i.category).filter(Boolean))).sort();
+    const categories = Array.from(new Set(all.flatMap((i) => i.categories))).sort();
     this.gridEl.querySelectorAll(".study-card").forEach((el) => el.removeClass("is-selected"));
     this.renderDetail(current, categories);
   }
@@ -659,6 +741,9 @@ export class ReadingLibraryView extends StudyBaseView {
     info.createDiv({ cls: "study-detail-author", text: item.author });
     if (item.percent > 0) {
       info.createDiv({ cls: "study-detail-percent", text: `已读 ${item.percent}%` });
+    }
+    if (item.finishDate) {
+      info.createDiv({ cls: "study-detail-percent", text: `读完于 ${item.finishDate}` });
     }
     if (item.intro) {
       const introBox = info.createDiv({ cls: "study-intro" });
@@ -692,8 +777,8 @@ export class ReadingLibraryView extends StudyBaseView {
     }
 
     const catInput = fieldRow(form, "分类").createEl("input", { type: "text", cls: "study-input" });
-    catInput.value = item.category;
-    catInput.setAttr("placeholder", "如 科幻 / 文学");
+    catInput.value = item.categories.join(" / ");
+    catInput.setAttr("placeholder", "可多个，用 / 或 , 隔开，如 科幻 / 文学");
     if (categories.length) {
       const dl = d.createEl("datalist", { attr: { id: "study-book-cats" } });
       for (const c of categories) dl.createEl("option", { attr: { value: c } });
@@ -707,6 +792,9 @@ export class ReadingLibraryView extends StudyBaseView {
       if (item.rating === i) opt.selected = true;
     }
 
+    const dateInput = fieldRow(form, "看完日期").createEl("input", { type: "date", cls: "study-input" });
+    dateInput.value = item.finishDate.slice(0, 10);
+
     const bodyArea = fieldRow(form, "笔记").createEl("textarea", { cls: "study-textarea" });
     bodyArea.value = item.body;
     bodyArea.setAttr("rows", "8");
@@ -719,7 +807,7 @@ export class ReadingLibraryView extends StudyBaseView {
       try {
         let noteFile = item.noteFile;
         if (!noteFile) {
-          const folder = normalizePath(READING_FOLDER);
+          const folder = normalizePath(READING_NOTES);
           if (!(await this.app.vault.adapter.exists(folder))) {
             await this.app.vault.createFolder(folder).catch(() => undefined);
           }
@@ -737,8 +825,9 @@ export class ReadingLibraryView extends StudyBaseView {
         const patch: Record<string, unknown> = {
           书名: item.title,
           状态: statusSel.value,
-          分类: catInput.value.trim(),
+          分类: catInput.value.trim() ? tagList(catInput.value) : "",
           评分: ratingSel.value ? Number(ratingSel.value) : "",
+          看完日期: dateInput.value,
         };
         if (item.author) patch.作者 = item.author;
         if (item.epubFile) patch.epub = item.epubFile.path;
@@ -767,7 +856,7 @@ interface MediaItem {
   year: string;
   type: string;
   director: string;
-  category: string;
+  categories: string[];
   status: string;
   myRating: number | null;
   douban: string;
@@ -797,16 +886,16 @@ export class MediaLibraryView extends StudyBaseView {
   }
 
   protected matches(file: TFile): boolean {
-    return file.extension === "md" && isUnderFolder(file.path, MEDIA_FOLDER);
+    return file.extension === "md" && isUnderFolder(file.path, MEDIA_NOTES);
   }
 
   protected matchesPath(path: string): boolean {
-    return path.endsWith(".md") && isUnderFolder(path, MEDIA_FOLDER);
+    return path.endsWith(".md") && isUnderFolder(path, MEDIA_NOTES);
   }
 
   protected onNewClick(): void {
     new StudyPromptModal(this.app, "新建影视条目", "片名", async (name) => {
-      const folder = normalizePath(MEDIA_FOLDER);
+      const folder = normalizePath(MEDIA_NOTES);
       if (!(await this.app.vault.adapter.exists(folder))) {
         await this.app.vault.createFolder(folder).catch(() => undefined);
       }
@@ -827,7 +916,7 @@ export class MediaLibraryView extends StudyBaseView {
   private async collect(): Promise<MediaItem[]> {
     const files = this.app.vault
       .getMarkdownFiles()
-      .filter((f) => isUnderFolder(f.path, MEDIA_FOLDER));
+      .filter((f) => isUnderFolder(f.path, MEDIA_NOTES));
     const items: MediaItem[] = [];
     for (const file of files) {
       const { fm, body } = await readNote(this.app, file);
@@ -838,7 +927,7 @@ export class MediaLibraryView extends StudyBaseView {
         year: firstStr(fm.年份),
         type: firstStr(fm.类型) || "电影",
         director: firstStr(fm.导演) || firstStr(fm["作者 / 导演"]),
-        category: firstStr(fm.分类),
+        categories: tagList(fm.分类),
         status: MEDIA_STATUSES.includes(status) ? status : "待看",
         myRating: num(fm.我的评分),
         douban: firstStr(fm.豆瓣评分),
@@ -899,19 +988,19 @@ export class MediaLibraryView extends StudyBaseView {
     const all = await this.collect();
     if (token !== this.renderToken) return;
 
-    const categories = Array.from(new Set(all.map((i) => i.category).filter(Boolean))).sort();
+    const categories = Array.from(new Set(all.flatMap((i) => i.categories))).sort();
     const types = Array.from(new Set(all.map((i) => i.type).filter(Boolean))).sort();
     const q = this.state.query.toLowerCase();
     const filtered = all.filter((i) => {
       if (this.state.status !== "全部" && i.status !== this.state.status) return false;
-      if (this.state.category !== "全部" && i.category !== this.state.category) return false;
+      if (this.state.category !== "全部" && !i.categories.includes(this.state.category)) return false;
       if (this.state.type !== "全部" && i.type !== this.state.type) return false;
       if (!this.matchDecade(i.year)) return false;
       if (this.state.rating !== "all") {
         const min = Number(this.state.rating);
         if ((i.myRating ?? 0) < min) return false;
       }
-      if (q && !`${i.name} ${i.director} ${i.category} ${i.year}`.toLowerCase().includes(q)) return false;
+      if (q && !`${i.name} ${i.director} ${i.categories.join(" ")} ${i.year}`.toLowerCase().includes(q)) return false;
       return true;
     });
     const sorted = this.sortItems(filtered);
@@ -981,6 +1070,7 @@ export class MediaLibraryView extends StudyBaseView {
       metaRow.createEl("span", { cls: `study-badge study-badge-${item.status}`, text: item.status });
       if (item.myRating) metaRow.createEl("span", { cls: "study-stars", text: starText(item.myRating) });
       else if (item.douban) metaRow.createEl("span", { cls: "study-douban", text: `豆瓣 ${item.douban}` });
+      this.attachTrashMenu(card, item.file, item.name);
       const onPick = () => {
         this.selectedKey = item.file.path;
         this.openDetail();
@@ -1083,8 +1173,8 @@ export class MediaLibraryView extends StudyBaseView {
     }
 
     const catInput = fieldRow(form, "分类").createEl("input", { type: "text", cls: "study-input" });
-    catInput.value = item.category;
-    catInput.setAttr("placeholder", "自己定，如 科幻 / 华语 / 剧集");
+    catInput.value = item.categories.join(" / ");
+    catInput.setAttr("placeholder", "可多个，用 / 或 , 隔开，如 悬疑 / 科幻 / 漫威");
     if (categories.length) {
       const dl = d.createEl("datalist", { attr: { id: "study-media-cats" } });
       for (const c of categories) dl.createEl("option", { attr: { value: c } });
@@ -1118,7 +1208,7 @@ export class MediaLibraryView extends StudyBaseView {
         await setFrontmatter(this.app, item.file, {
           名称: item.name,
           状态: statusSel.value,
-          分类: catInput.value.trim(),
+          分类: catInput.value.trim() ? tagList(catInput.value) : "",
           我的评分: ratingSel.value ? Number(ratingSel.value) : "",
           看完日期: dateInput.value,
           豆瓣评分: doubanInput.value.trim(),
@@ -1136,8 +1226,10 @@ export class MediaLibraryView extends StudyBaseView {
 }
 
 export function ensureMediaFolder(app: App): void {
-  const folder = normalizePath(MEDIA_FOLDER);
-  if (!app.vault.getAbstractFileByPath(folder)) {
-    void app.vault.createFolder(folder).catch(() => undefined);
+  for (const p of [MEDIA_FOLDER, MEDIA_NOTES, MEDIA_COVERS, MEDIA_TRASH]) {
+    const folder = normalizePath(p);
+    if (!app.vault.getAbstractFileByPath(folder)) {
+      void app.vault.createFolder(folder).catch(() => undefined);
+    }
   }
 }

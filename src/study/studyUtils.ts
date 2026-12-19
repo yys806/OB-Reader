@@ -2,6 +2,14 @@ import { App, TFile, normalizePath } from "obsidian";
 
 export const READING_FOLDER = "阅读";
 export const MEDIA_FOLDER = "影视";
+/** 书房统一目录：笔记/封面/原文/回收站都放子文件夹里，不散落在根上 */
+export const READING_NOTES = READING_FOLDER + "/笔记";
+export const READING_EPUBS = READING_FOLDER + "/EPUB原文";
+export const READING_PDFS = READING_FOLDER + "/PDF原文";
+export const READING_TRASH = READING_FOLDER + "/回收站";
+export const MEDIA_NOTES = MEDIA_FOLDER + "/笔记";
+export const MEDIA_COVERS = MEDIA_FOLDER + "/封面";
+export const MEDIA_TRASH = MEDIA_FOLDER + "/回收站";
 export const MEDIA_SITE = "https://shen806.de5.net";
 export const YOUKU_SEARCH = "https://so.youku.com/search_video/q_";
 export const DOUBAN_SEARCH = "https://search.douban.com/movie/subject_search?search_text=";
@@ -60,6 +68,15 @@ export function str(value: unknown): string {
 export function firstStr(value: unknown): string {
   if (Array.isArray(value)) return str(value[0]);
   return str(value);
+}
+
+/** 分类标签：兼容 YAML 列表 / "a / b" 字符串，统一成数组 */
+export function tagList(value: unknown): string[] {
+  if (value === null || value === undefined) return [];
+  if (Array.isArray(value)) return value.map((v) => String(v).trim()).filter(Boolean);
+  const s = String(value).trim();
+  if (!s) return [];
+  return s.split(/[\/、,，;；|]+/).map((x) => x.trim()).filter(Boolean);
 }
 
 export function num(value: unknown): number | null {

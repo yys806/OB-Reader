@@ -2243,6 +2243,13 @@ body.is-mobile .ob-epub-container.is-toolbar-bottom {
   align-items: center;
   gap: 8px;
 }
+.study-search-slot {
+  display: flex;
+  padding: 4px 0 8px;
+}
+.study-search-slot .study-search {
+  max-width: 420px;
+}
 .study-search {
   flex: 1 1 180px;
   min-width: 140px;

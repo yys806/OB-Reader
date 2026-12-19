@@ -305,8 +305,18 @@ export default class ObEpubPlugin extends Plugin {
       } catch (err) {
         console.error("shufang: detach bookshelf leaves failed", err);
       }
-      // 新库自动建好 阅读/ 和 影视/ 两个文件夹
-      for (const folder of ["阅读", "影视"]) {
+      // 新库自动建好 阅读/、影视/ 及其子文件夹（笔记 / EPUB原文 / PDF原文 / 封面 / 回收站）
+      for (const folder of [
+        "阅读",
+        "阅读/笔记",
+        "阅读/EPUB原文",
+        "阅读/PDF原文",
+        "阅读/回收站",
+        "影视",
+        "影视/笔记",
+        "影视/封面",
+        "影视/回收站",
+      ]) {
         if (!this.app.vault.getAbstractFileByPath(folder)) {
           void this.app.vault.createFolder(folder).catch(() => undefined);
         }

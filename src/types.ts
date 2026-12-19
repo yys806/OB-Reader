@@ -541,7 +541,7 @@ export function getDefaultSettings(): EpubPluginSettings {
     excerptFilename: isI18nInitialized() ? t("defaults.excerptFilename") : "{title} excerpts.md",
     sourceLinkFormat: "callout-title",
     defaultExcerptHighlightColor: "yellow",
-    defaultFlow: "scrolled",
+    defaultFlow: "paginated",
     fontSize: 16,
     readingFont: "obsidian",
     customFonts: [],

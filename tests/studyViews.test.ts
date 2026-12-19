@@ -112,10 +112,10 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
 
 describe("影视库视图", () => {
   const notes = {
-    "影视/流浪地球.md":
+    "影视/笔记/流浪地球.md":
       '---\n名称: 流浪地球\n类型: 电影\n状态: 已看\n年份: "2019"\n导演: 郭帆\n分类: 科幻\n我的评分: 5\n豆瓣评分: "8.6"\n看完日期: 2026-12-17\n---\n很好看，值得二刷。\n',
-    "影视/沙丘.md": '---\n名称: 沙丘\n类型: 电影\n状态: 待看\n分类: 科幻\n---\n',
-    "影视/漫长的季节.md": '---\n名称: 漫长的季节\n类型: 电视剧\n状态: 在看\n分类: 国产剧\n---\n',
+    "影视/笔记/沙丘.md": '---\n名称: 沙丘\n类型: 电影\n状态: 待看\n分类: 科幻\n---\n',
+    "影视/笔记/漫长的季节.md": '---\n名称: 漫长的季节\n类型: 电视剧\n状态: 在看\n分类: 国产剧\n---\n',
   };
 
   it("按文件夹列出全部条目，状态筛选与搜索生效", async () => {
@@ -168,7 +168,7 @@ describe("影视库视图", () => {
     await tick();
     await tick();
 
-    const saved = files.get("影视/流浪地球.md")!.content;
+    const saved = files.get("影视/笔记/流浪地球.md")!.content;
     expect(saved).toContain("分类: 硬科幻");
     expect(saved).toContain("我的评分: 4");
     expect(saved).toContain("改后的影评");
@@ -179,10 +179,10 @@ describe("影视库视图", () => {
 
 describe("阅读库视图", () => {
   const notes = {
-    "阅读/三体.md":
-      "---\n书名: 三体\n作者: 刘慈欣\n状态: 在读\n分类: 科幻\n评分: 5\nepub: 阅读/三体.epub\n---\n我的读书笔记\n",
-    "阅读/三体.epub": "binary",
-    "阅读/活着.epub": "binary",
+    "阅读/笔记/三体.md":
+      "---\n书名: 三体\n作者: 刘慈欣\n状态: 在读\n分类: 科幻\n评分: 5\nepub: 阅读/EPUB原文/三体.epub\n---\n我的读书笔记\n",
+    "阅读/EPUB原文/三体.epub": "binary",
+    "阅读/EPUB原文/活着.epub": "binary",
   };
 
   it("合并书籍笔记与孤儿 EPUB，显示进度与封面占位", async () => {
@@ -221,7 +221,7 @@ describe("阅读库视图", () => {
     await tick();
     await tick();
 
-    const saved = files.get("阅读/三体.md")!.content;
+    const saved = files.get("阅读/笔记/三体.md")!.content;
     expect(saved).toContain("书名: 三体");
     expect(saved).toContain("更新后的笔记");
   });

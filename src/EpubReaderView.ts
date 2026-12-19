@@ -628,8 +628,21 @@ export class EpubReaderView extends FileView {
     }, 1500);
   }
 
+  /** 切走/关闭前把还没落盘的进度立刻写掉（否则刚翻的页在 800ms 防抖里丢了，下次打开退回前一页） */
+  private flushProgressNow(): void {
+    if (this.progressSaveTimer) {
+      clearTimeout(this.progressSaveTimer);
+      this.progressSaveTimer = null;
+    }
+    if (this.blockProgressSave || this.isBookInitializing || !this.file || !this.currentCfi) return;
+    void this.progressStore
+      .saveProgress(this.file.path, this.currentCfi, this.currentChapter, this.currentPercent > 0 ? this.currentPercent : 0)
+      .catch((err) => console.error("ob-epub: flush progress failed", err));
+  }
+
   // FileView lifecycle: called when switching away from this file
   async onUnloadFile(_file: TFile): Promise<void> {
+    this.flushProgressNow();
     this.loadedFilePath = null;
     await this.flushReadingTime(false).catch((err) => {
       console.error("ob-epub: reading time flush on unload failed", err);
@@ -2678,14 +2691,8 @@ export class EpubReaderView extends FileView {
     if (!this.book) return;
 
     const meta = this.book.package?.metadata;
-    const pubFlow = meta?.flow;
-    if (pubFlow === "scrolled-doc" || pubFlow === "scrolled-continuous") {
-      this.flow = "scrolled";
-    } else if (pubFlow === "paginated") {
-      this.flow = "paginated";
-    } else {
-      this.flow = this.settings.defaultFlow;
-    }
+    // 书房：默认按设置走（分页优先），不再被 EPUB 自带的 flow 元数据改成滚动
+    this.flow = this.settings.defaultFlow;
 
     const flowBtn = this.toolbarEl?.querySelector("#epub-flow-btn") as HTMLElement | null;
     if (flowBtn) {
@@ -2898,7 +2905,7 @@ export class EpubReaderView extends FileView {
         console.error("ob-epub: progress save failed", path, err);
         new Notice(t("notice.progressSaveFailed", { path }));
       });
-    }, 800);
+    }, 200);
   }
 
   /** 画线/标注后立即按当前位置写进度（不依赖 relocated） */
