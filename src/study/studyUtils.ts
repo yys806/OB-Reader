@@ -101,8 +101,8 @@ export function isDirectChild(path: string, folder: string): boolean {
 export function debounce(fn: () => void, ms: number): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   return () => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (timer) window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
       timer = null;
       fn();
     }, ms);

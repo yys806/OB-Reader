@@ -1,7 +1,7 @@
 {
   "id": "shufang",
   "name": "Shufang",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "minAppVersion": "1.8.7",
   "description": "Reading and movie library: local EPUB shelf and reader with highlights, plus a cover-wall movie/TV library with ratings, reviews, filters, sorting and drag-to-reorder.",
   "author": "Leo Yu / chengshans (EPUB Marginalia)",

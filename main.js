@@ -42390,8 +42390,8 @@ function isDirectChild(path5, folder) {
 function debounce2(fn, ms) {
   let timer = null;
   return () => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
+    if (timer) window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
       timer = null;
       fn();
     }, ms);
@@ -42561,8 +42561,7 @@ var StudyBaseView = class extends import_obsidian22.ItemView {
     const titleRow = header.createDiv({ cls: "study-title-row" });
     titleRow.createEl("h2", { cls: "study-title", text: this.getDisplayText() });
     this.countEl = titleRow.createDiv({ cls: "study-count" });
-    const spacer = titleRow.createDiv({ cls: "study-spacer" });
-    spacer.style.flex = "1";
+    titleRow.createDiv({ cls: "study-spacer" });
     const newBtn = titleRow.createEl("button", { cls: "study-btn study-btn-primary", text: "\uFF0B \u65B0\u5EFA" });
     newBtn.addEventListener("click", () => this.onNewClick());
     this.toolbarEl = header.createDiv({ cls: "study-toolbar" });
@@ -42877,7 +42876,6 @@ var ReadingLibraryView = class extends StudyBaseView {
   }
   makeDraggable(card, index, keys) {
     card.setAttr("draggable", "true");
-    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -43242,7 +43240,6 @@ var MediaLibraryView = class extends StudyBaseView {
   }
   makeDraggable(card, index, keys) {
     card.setAttr("draggable", "true");
-    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";

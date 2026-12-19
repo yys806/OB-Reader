@@ -225,8 +225,7 @@ abstract class StudyBaseView extends ItemView {
     const titleRow = header.createDiv({ cls: "study-title-row" });
     titleRow.createEl("h2", { cls: "study-title", text: this.getDisplayText() });
     this.countEl = titleRow.createDiv({ cls: "study-count" });
-    const spacer = titleRow.createDiv({ cls: "study-spacer" });
-    spacer.style.flex = "1";
+    titleRow.createDiv({ cls: "study-spacer" });
     const newBtn = titleRow.createEl("button", { cls: "study-btn study-btn-primary", text: "＋ 新建" });
     newBtn.addEventListener("click", () => this.onNewClick());
 
@@ -602,7 +601,6 @@ export class ReadingLibraryView extends StudyBaseView {
 
   private makeDraggable(card: HTMLElement, index: number, keys: string[]): void {
     card.setAttr("draggable", "true");
-    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e: DragEvent) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -1008,7 +1006,6 @@ export class MediaLibraryView extends StudyBaseView {
 
   private makeDraggable(card: HTMLElement, index: number, keys: string[]): void {
     card.setAttr("draggable", "true");
-    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e: DragEvent) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";

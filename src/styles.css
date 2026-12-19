@@ -2664,3 +2664,10 @@ body.is-mobile .ob-epub-container.is-toolbar-bottom {
   outline: 2px dashed var(--interactive-accent);
   outline-offset: 2px;
 }
+
+.study-spacer {
+  flex: 1;
+}
+.study-card {
+  user-select: none;
+}
