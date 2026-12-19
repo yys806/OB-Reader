@@ -36,6 +36,21 @@ export async function readNote(app: App, file: TFile): Promise<NoteData> {
   return { fm, body: body.replace(/^\s+/, "") };
 }
 
+/** 只取 frontmatter（走 metadataCache，不读文件，列表渲染用） */
+export function noteFrontmatter(app: App, file: TFile): Record<string, unknown> {
+  const cache = app.metadataCache.getFileCache(file);
+  const fm: Record<string, unknown> = { ...((cache?.frontmatter as Record<string, unknown>) ?? {}) };
+  delete fm.position;
+  return fm;
+}
+
+/** 只读正文（详情打开时按需读，避免列表渲染时把几百个 md 全读一遍） */
+export async function readNoteBody(app: App, file: TFile): Promise<string> {
+  const raw = await app.vault.read(file);
+  const { body } = splitFrontmatter(raw);
+  return body.replace(/^\s+/, "");
+}
+
 export async function writeBody(app: App, file: TFile, body: string): Promise<void> {
   const raw = await app.vault.read(file);
   const { head } = splitFrontmatter(raw);

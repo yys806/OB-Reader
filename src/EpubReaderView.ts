@@ -1863,6 +1863,7 @@ export class EpubReaderView extends FileView {
 
       // Navigate to saved position or start (highlights load on first "rendered")
       if (resumeCfi) {
+        this.contentEl.addClass("epub-resuming");
         const savedProgress = this.progressStore.getProgress(file.path);
         try {
           await this.rendition.display(resumeCfi);
@@ -1939,6 +1940,8 @@ export class EpubReaderView extends FileView {
 
   private finishBookInit(opts: { allowProgressSave: boolean }): void {
     this.isBookInitializing = false;
+    // 恢复位置完成后才显形，避免重开时先闪一下第 1 页再跳回
+    this.contentEl?.removeClass("epub-resuming");
     if (opts.allowProgressSave) {
       this.blockProgressSave = false;
     }

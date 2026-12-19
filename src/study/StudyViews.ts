@@ -1,6 +1,7 @@
 import {
   App,
   ItemView,
+  Menu,
   Modal,
   Notice,
   TFile,
@@ -27,8 +28,10 @@ import {
   firstStr,
   isDirectChild,
   isUnderFolder,
+  noteFrontmatter,
   num,
   readNote,
+  readNoteBody,
   resolveCoverUrl,
   setFrontmatter,
   starText,
@@ -239,6 +242,9 @@ abstract class StudyBaseView extends ItemView {
     titleRow.createEl("h2", { cls: "study-title", text: this.getDisplayText() });
     this.countEl = titleRow.createDiv({ cls: "study-count" });
     titleRow.createDiv({ cls: "study-spacer" });
+    const refreshBtn = titleRow.createEl("button", { cls: "study-btn study-btn-icon", text: "⟳" });
+    refreshBtn.title = "刷新（重新读取库里的文件）";
+    refreshBtn.addEventListener("click", () => void this.refreshAll());
     const newBtn = titleRow.createEl("button", { cls: "study-btn study-btn-primary", text: "＋ 新建" });
     newBtn.addEventListener("click", () => this.onNewClick());
 
@@ -253,6 +259,18 @@ abstract class StudyBaseView extends ItemView {
 
   protected abstract onNewClick(): void;
 
+  /** 刷新按钮：重扫进度/元数据后重绘，不用重启插件 */
+  protected async refreshAll(): Promise<void> {
+    try {
+      const store = (this.plugin as unknown as { progressStore?: { load?: () => Promise<void> } }).progressStore;
+      if (store?.load) await store.load();
+    } catch (err) {
+      console.warn("shufang: refresh progress failed", err);
+    }
+    await this.render();
+    new Notice("已刷新");
+  }
+
   protected openDetail(): void {
     this.root.addClass("is-detail-open");
   }
@@ -263,18 +281,44 @@ abstract class StudyBaseView extends ItemView {
     this.detailEl.empty();
   }
 
-  /** 右键卡片 → 确认 → 把笔记（连同封面图）移到同目录下的「回收站」子文件夹，可手动移回 */
+  /** 右键卡片 → 菜单（打开笔记 / 删除）→ 点删除再确认 → 移到 回收站 子文件夹 */
   protected attachTrashMenu(card: HTMLElement, file: TFile, label: string): void {
     card.addEventListener("contextmenu", (e: MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      new ConfirmModal(
-        this.app,
-        "移到回收站",
-        `把「${label}」移到「${file.parent?.name ?? ""}/回收站」？之后想恢复，从回收站文件夹里移回来就行。`,
-        () => void this.moveToTrash(file),
-        { confirmLabel: "删除" }
-      ).open();
+      const menu = new Menu();
+      menu.addItem((item) =>
+        item
+          .setTitle("打开笔记")
+          .setIcon("file-text")
+          .onClick(() => {
+            void this.app.workspace.getLeaf(false).openFile(file);
+          })
+      );
+      menu.addItem((item) =>
+        item
+          .setTitle("复制标题")
+          .setIcon("copy")
+          .onClick(() => {
+            void navigator.clipboard?.writeText(label);
+          })
+      );
+      menu.addSeparator();
+      menu.addItem((item) =>
+        item
+          .setTitle("删除…")
+          .setIcon("trash")
+          .onClick(() => {
+            new ConfirmModal(
+              this.app,
+              "确认删除",
+              `把「${label}」移到回收站？之后想恢复，从「回收站」文件夹里移回来就行。`,
+              () => void this.moveToTrash(file),
+              { confirmLabel: "删除" }
+            ).open();
+          })
+      );
+      menu.showAtMouseEvent(e);
     });
   }
 
@@ -315,23 +359,48 @@ abstract class StudyBaseView extends ItemView {
       const input = slot.createEl("input", {
         type: "search",
         cls: "study-search",
-        attr: { placeholder: "搜索…" },
+        attr: { placeholder: "搜索片名 / 导演 / 标签…", spellcheck: "false" },
       });
-      input.addEventListener("input", () => {
+      // 中文输入法：拼音组字期间绝不能改 input.value，也不能中途重绘（否则会把「蜘蛛侠」吃掉只剩「蜘蛛」）
+      let composing = false;
+      const schedule = () => {
         const v = input.value;
         if (this.searchTimer !== null) window.clearTimeout(this.searchTimer);
-        // 打字时不重建整个视图，防抖后再筛
         this.searchTimer = window.setTimeout(() => {
           this.searchTimer = null;
-          this.state.query = v.trim();
+          const next = v.trim();
+          if (next === this.state.query) return;
+          this.state.query = next;
           void this.render();
-        }, 160);
+        }, 220);
+      };
+      input.addEventListener("compositionstart", () => {
+        composing = true;
+      });
+      input.addEventListener("compositionend", () => {
+        composing = false;
+        schedule();
+      });
+      input.addEventListener("input", () => {
+        if (composing) return;
+        schedule();
+      });
+      input.addEventListener("keydown", (e: KeyboardEvent) => {
+        if (e.key === "Escape" && input.value) {
+          e.preventDefault();
+          input.value = "";
+          schedule();
+        }
       });
       this.searchInputEl = input;
     } else if (this.searchInputEl.parentElement !== slot) {
       slot.appendChild(this.searchInputEl);
     }
-    if (this.searchInputEl.value !== this.state.query) this.searchInputEl.value = this.state.query;
+    // 只有用户没在输入时才回写值（输入过程中回写会把组字打断）
+    const focused = document.activeElement === this.searchInputEl;
+    if (!focused && this.searchInputEl.value !== this.state.query) {
+      this.searchInputEl.value = this.state.query;
+    }
     return this.searchInputEl;
   }
 
@@ -487,7 +556,8 @@ export class ReadingLibraryView extends StudyBaseView {
     const claimed = new Set<string>();
 
     for (const file of mdFiles) {
-      const { fm, body } = await readNote(app, file);
+      const fm = noteFrontmatter(app, file);
+      const body = "";
       const epubFile = this.resolveEpub(app, fm.epub ?? fm.EPUB, epubFiles);
       if (epubFile) claimed.add(epubFile.path);
       const progress = epubFile ? await this.progressStore.resolveProgress(epubFile.path) : null;
@@ -676,7 +746,7 @@ export class ReadingLibraryView extends StudyBaseView {
 
     if (this.selectedKey) {
       const current = all.find((i) => i.key === this.selectedKey);
-      if (current) this.renderDetail(current, categories);
+      if (current) void this.renderDetail(current, categories);
       else this.closeDetail();
     }
   }
@@ -721,7 +791,14 @@ export class ReadingLibraryView extends StudyBaseView {
     this.renderDetail(current, categories);
   }
 
-  private renderDetail(item: BookItem, categories: string[]): void {
+  private async renderDetail(item: BookItem, categories: string[]): Promise<void> {
+    if (!item.body && item.noteFile) {
+      try {
+        item.body = await readNoteBody(this.app, item.noteFile);
+      } catch (err) {
+        console.warn("shufang: read note body failed", err);
+      }
+    }
     this.openDetail();
     const d = this.detailEl;
     d.empty();
@@ -919,7 +996,8 @@ export class MediaLibraryView extends StudyBaseView {
       .filter((f) => isUnderFolder(f.path, MEDIA_NOTES));
     const items: MediaItem[] = [];
     for (const file of files) {
-      const { fm, body } = await readNote(this.app, file);
+      const fm = noteFrontmatter(this.app, file);
+      const body = "";
       const status = firstStr(fm.状态) || "待看";
       items.push({
         file,
@@ -1074,7 +1152,7 @@ export class MediaLibraryView extends StudyBaseView {
       const onPick = () => {
         this.selectedKey = item.file.path;
         this.openDetail();
-        this.renderDetail(item, categories);
+        void this.renderDetail(item, categories);
         this.gridEl.querySelectorAll(".study-card").forEach((el) => el.removeClass("is-selected"));
         card.addClass("is-selected");
       };
@@ -1089,7 +1167,7 @@ export class MediaLibraryView extends StudyBaseView {
 
     if (this.selectedKey) {
       const current = all.find((i) => i.file.path === this.selectedKey);
-      if (current) this.renderDetail(current, categories);
+      if (current) void this.renderDetail(current, categories);
       else this.closeDetail();
     }
   }
@@ -1124,7 +1202,14 @@ export class MediaLibraryView extends StudyBaseView {
     });
   }
 
-  private renderDetail(item: MediaItem, categories: string[]): void {
+  private async renderDetail(item: MediaItem, categories: string[]): Promise<void> {
+    if (!item.body) {
+      try {
+        item.body = await readNoteBody(this.app, item.file);
+      } catch (err) {
+        console.warn("shufang: read media body failed", err);
+      }
+    }
     const d = this.detailEl;
     d.empty();
     const closeBtn = d.createDiv({ cls: "study-detail-close", text: "×" });
