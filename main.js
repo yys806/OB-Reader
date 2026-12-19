@@ -40629,10 +40629,6 @@ var EpubMetaCache = class {
           this.memory.set(path5, meta);
           return meta;
         }
-      } else {
-        const meta = this.toMeta(indexed);
-        this.memory.set(path5, meta);
-        return meta;
       }
     }
     const existing = this.inflight.get(path5);
@@ -42849,6 +42845,7 @@ var ReadingLibraryView = class extends StudyBaseView {
       const coverWrap = card.createDiv({ cls: "study-cover" });
       if (item.coverUrl) {
         const img = coverWrap.createEl("img", { attr: { alt: item.title, loading: "lazy" } });
+        img.setAttr("draggable", "false");
         img.src = item.coverUrl;
       } else {
         coverPlaceholder(coverWrap, item.title, "book");
@@ -42880,6 +42877,7 @@ var ReadingLibraryView = class extends StudyBaseView {
   }
   makeDraggable(card, index, keys) {
     card.setAttr("draggable", "true");
+    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -42902,6 +42900,7 @@ var ReadingLibraryView = class extends StudyBaseView {
       next.splice(index, 0, moved);
       this.state.sort = "custom";
       await this.applyCustomOrder(next);
+      await new Promise((res) => window.setTimeout(res, 450));
       await this.render();
     });
   }
@@ -42934,6 +42933,11 @@ var ReadingLibraryView = class extends StudyBaseView {
     if (item.percent > 0) {
       info.createDiv({ cls: "study-detail-percent", text: `\u5DF2\u8BFB ${item.percent}%` });
     }
+    if (item.intro) {
+      const introBox = info.createDiv({ cls: "study-intro" });
+      introBox.createDiv({ cls: "study-intro-label", text: "\u7B80\u4ECB" });
+      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
+    }
     const actions = d.createDiv({ cls: "study-actions" });
     if (item.epubFile) {
       const readBtn = actions.createEl("button", {
@@ -42949,11 +42953,6 @@ var ReadingLibraryView = class extends StudyBaseView {
       noteBtn.addEventListener("click", () => {
         if (item.noteFile) void this.openNoteFile(item.noteFile);
       });
-    }
-    if (item.intro) {
-      const introBox = d.createDiv({ cls: "study-intro" });
-      introBox.createDiv({ cls: "study-intro-label", text: "\u7B80\u4ECB" });
-      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
     }
     const form = d.createDiv({ cls: "study-form" });
     const statusSel = fieldRow(form, "\u72B6\u6001").createEl("select", { cls: "dropdown" });
@@ -43208,6 +43207,7 @@ var MediaLibraryView = class extends StudyBaseView {
       const coverWrap = card.createDiv({ cls: "study-cover" });
       if (item.coverUrl) {
         const img = coverWrap.createEl("img", { attr: { alt: item.name, loading: "lazy" } });
+        img.setAttr("draggable", "false");
         img.src = item.coverUrl;
       } else {
         coverPlaceholder(coverWrap, item.name, "media");
@@ -43242,6 +43242,7 @@ var MediaLibraryView = class extends StudyBaseView {
   }
   makeDraggable(card, index, keys) {
     card.setAttr("draggable", "true");
+    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -43264,6 +43265,7 @@ var MediaLibraryView = class extends StudyBaseView {
       next.splice(index, 0, moved);
       this.state.sort = "custom";
       await this.applyCustomOrder(next);
+      await new Promise((res) => window.setTimeout(res, 450));
       await this.render();
     });
   }
@@ -43285,6 +43287,11 @@ var MediaLibraryView = class extends StudyBaseView {
     const sub = [item.year, item.type, item.director].filter(Boolean).join(" \xB7 ");
     info.createDiv({ cls: "study-detail-author", text: sub });
     if (item.douban) info.createDiv({ cls: "study-douban", text: `\u8C46\u74E3 ${item.douban}` });
+    if (item.intro) {
+      const introBox = info.createDiv({ cls: "study-intro" });
+      introBox.createDiv({ cls: "study-intro-label", text: "\u7B80\u4ECB" });
+      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
+    }
     const actions = d.createDiv({ cls: "study-actions" });
     const enc = encodeURIComponent(item.name);
     const links = [
@@ -43299,11 +43306,6 @@ var MediaLibraryView = class extends StudyBaseView {
     }
     const openBtn = actions.createEl("button", { cls: "study-btn", text: "\u6253\u5F00\u7B14\u8BB0" });
     openBtn.addEventListener("click", () => void this.openNoteFile(item.file));
-    if (item.intro) {
-      const introBox = d.createDiv({ cls: "study-intro" });
-      introBox.createDiv({ cls: "study-intro-label", text: "\u7B80\u4ECB" });
-      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
-    }
     const form = d.createDiv({ cls: "study-form" });
     const statusSel = fieldRow(form, "\u72B6\u6001").createEl("select", { cls: "dropdown" });
     for (const s of MEDIA_STATUSES) {
@@ -43591,6 +43593,11 @@ var ObEpubPlugin = class extends import_obsidian23.Plugin {
         this.app.workspace.detachLeavesOfType(BOOKSHELF_VIEW_TYPE);
       } catch (err) {
         console.error("shufang: detach bookshelf leaves failed", err);
+      }
+      for (const folder of ["\u9605\u8BFB", "\u5F71\u89C6"]) {
+        if (!this.app.vault.getAbstractFileByPath(folder)) {
+          void this.app.vault.createFolder(folder).catch(() => void 0);
+        }
       }
       void this.progressStore.load().then(() => this.refreshBookshelfViews()).catch((err) => {
         console.error("ob-epub: progress reload on layout ready failed", err);

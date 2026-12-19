@@ -568,6 +568,7 @@ export class ReadingLibraryView extends StudyBaseView {
       const coverWrap = card.createDiv({ cls: "study-cover" });
       if (item.coverUrl) {
         const img = coverWrap.createEl("img", { attr: { alt: item.title, loading: "lazy" } });
+        img.setAttr("draggable", "false");
         img.src = item.coverUrl;
       } else {
         coverPlaceholder(coverWrap, item.title, "book");
@@ -601,6 +602,7 @@ export class ReadingLibraryView extends StudyBaseView {
 
   private makeDraggable(card: HTMLElement, index: number, keys: string[]): void {
     card.setAttr("draggable", "true");
+    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e: DragEvent) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -623,6 +625,8 @@ export class ReadingLibraryView extends StudyBaseView {
       next.splice(index, 0, moved);
       this.state.sort = "custom";
       await this.applyCustomOrder(next);
+      // 等 Obsidian 的 metadataCache 刷新后再重绘，否则读到旧顺序像没生效
+      await new Promise((res) => window.setTimeout(res, 450));
       await this.render();
     });
   }
@@ -658,6 +662,11 @@ export class ReadingLibraryView extends StudyBaseView {
     if (item.percent > 0) {
       info.createDiv({ cls: "study-detail-percent", text: `已读 ${item.percent}%` });
     }
+    if (item.intro) {
+      const introBox = info.createDiv({ cls: "study-intro" });
+      introBox.createDiv({ cls: "study-intro-label", text: "简介" });
+      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
+    }
 
     const actions = d.createDiv({ cls: "study-actions" });
     if (item.epubFile) {
@@ -674,12 +683,6 @@ export class ReadingLibraryView extends StudyBaseView {
       noteBtn.addEventListener("click", () => {
         if (item.noteFile) void this.openNoteFile(item.noteFile);
       });
-    }
-
-    if (item.intro) {
-      const introBox = d.createDiv({ cls: "study-intro" });
-      introBox.createDiv({ cls: "study-intro-label", text: "简介" });
-      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
     }
 
     const form = d.createDiv({ cls: "study-form" });
@@ -968,6 +971,7 @@ export class MediaLibraryView extends StudyBaseView {
       const coverWrap = card.createDiv({ cls: "study-cover" });
       if (item.coverUrl) {
         const img = coverWrap.createEl("img", { attr: { alt: item.name, loading: "lazy" } });
+        img.setAttr("draggable", "false");
         img.src = item.coverUrl;
       } else {
         coverPlaceholder(coverWrap, item.name, "media");
@@ -1004,6 +1008,7 @@ export class MediaLibraryView extends StudyBaseView {
 
   private makeDraggable(card: HTMLElement, index: number, keys: string[]): void {
     card.setAttr("draggable", "true");
+    card.style.userSelect = "none";
     card.addEventListener("dragstart", (e: DragEvent) => {
       e.dataTransfer?.setData("text/plain", String(index));
       if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
@@ -1026,6 +1031,8 @@ export class MediaLibraryView extends StudyBaseView {
       next.splice(index, 0, moved);
       this.state.sort = "custom";
       await this.applyCustomOrder(next);
+      // 等 Obsidian 的 metadataCache 刷新后再重绘，否则读到旧顺序像没生效
+      await new Promise((res) => window.setTimeout(res, 450));
       await this.render();
     });
   }
@@ -1049,6 +1056,11 @@ export class MediaLibraryView extends StudyBaseView {
     const sub = [item.year, item.type, item.director].filter(Boolean).join(" · ");
     info.createDiv({ cls: "study-detail-author", text: sub });
     if (item.douban) info.createDiv({ cls: "study-douban", text: `豆瓣 ${item.douban}` });
+    if (item.intro) {
+      const introBox = info.createDiv({ cls: "study-intro" });
+      introBox.createDiv({ cls: "study-intro-label", text: "简介" });
+      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
+    }
 
     const actions = d.createDiv({ cls: "study-actions" });
     const enc = encodeURIComponent(item.name);
@@ -1064,12 +1076,6 @@ export class MediaLibraryView extends StudyBaseView {
     }
     const openBtn = actions.createEl("button", { cls: "study-btn", text: "打开笔记" });
     openBtn.addEventListener("click", () => void this.openNoteFile(item.file));
-
-    if (item.intro) {
-      const introBox = d.createDiv({ cls: "study-intro" });
-      introBox.createDiv({ cls: "study-intro-label", text: "简介" });
-      introBox.createDiv({ cls: "study-intro-text", text: item.intro });
-    }
 
     const form = d.createDiv({ cls: "study-form" });
 

@@ -178,11 +178,8 @@ export class EpubMetaCache {
           this.memory.set(path, meta);
           return meta;
         }
-      } else {
-        const meta = this.toMeta(indexed);
-        this.memory.set(path, meta);
-        return meta;
       }
+      // 没有封面（coverFile 为空）不直接返回缓存：重新解析一次，兜底找封面图
     }
 
     const existing = this.inflight.get(path);
