@@ -415,7 +415,7 @@
     }
   },
   "defaults": {
-    "excerptFilename": "{title} excerpts.md",
+    "excerptFilename": "{title}.md",
     "unknownChapter": "Unknown chapter",
     "readingThemes": {
       "obsidian": "Follow Obsidian",

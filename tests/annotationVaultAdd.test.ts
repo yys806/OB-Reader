@@ -4,7 +4,7 @@ import { AnnotationVaultStore } from "../src/AnnotationVaultStore";
 import { DEFAULT_SETTINGS, type Annotation } from "../src/types";
 
 const EPUB_SOURCE = "epub-books/demo.epub";
-const MD_PATH = "阅读/笔记/《demo》摘录.md";
+const MD_PATH = "阅读/笔记/demo.md";
 
 function mockTFile(path: string): TFile {
   return Object.assign(Object.create(TFile.prototype), { path }) as TFile;

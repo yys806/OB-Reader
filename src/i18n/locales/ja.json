@@ -415,7 +415,7 @@
     }
   },
   "defaults": {
-    "excerptFilename": "「{title}」抜粋.md",
+    "excerptFilename": "{title}.md",
     "unknownChapter": "不明な章",
     "readingThemes": {
       "obsidian": "Obsidian に従う",

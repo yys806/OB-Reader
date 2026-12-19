@@ -167,7 +167,7 @@ describe("AnnotationVaultStore.getAnnotationFilePath", () => {
       excerptFolder: "{filefolder}/anno",
     });
     expect(store.getAnnotationFilePath("epub-books/小说/demo.epub")).toBe(
-      "epub-books/小说/anno/《demo》摘录.md"
+      "epub-books/小说/anno/demo.md"
     );
   });
 
@@ -177,7 +177,7 @@ describe("AnnotationVaultStore.getAnnotationFilePath", () => {
       excerptFolder: "epub-books/anno",
     });
     expect(store.getAnnotationFilePath("books/demo.epub")).toBe(
-      "epub-books/anno/《demo》摘录.md"
+      "epub-books/anno/demo.md"
     );
   });
 

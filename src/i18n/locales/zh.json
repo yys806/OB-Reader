@@ -415,7 +415,7 @@
     }
   },
   "defaults": {
-    "excerptFilename": "《{title}》摘录.md",
+    "excerptFilename": "{title}.md",
     "unknownChapter": "未知章节",
     "readingThemes": {
       "obsidian": "跟随 Obsidian",

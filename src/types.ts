@@ -538,7 +538,7 @@ export function clampLetterSpacing(value: number): number {
 export function getDefaultSettings(): EpubPluginSettings {
   return {
     excerptFolder: "阅读/笔记",
-    excerptFilename: isI18nInitialized() ? t("defaults.excerptFilename") : "{title} excerpts.md",
+    excerptFilename: "{title}.md",
     sourceLinkFormat: "callout-title",
     defaultExcerptHighlightColor: "yellow",
     defaultFlow: "paginated",

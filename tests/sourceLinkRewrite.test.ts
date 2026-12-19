@@ -321,7 +321,7 @@ describe("rewriteGotoLinksToCurrentFormat", () => {
       `> [!ob-epub|yellow] [[${inferredEpub}#cfi=/6/14!/4/2/1:0&end=/6/14!/4/2/1:42|${CHAPTER} · 2026-05-23 18:15:42]]`,
       "> 摘录正文",
     ].join("\n");
-    const excerptPath = "epub-books/anno/《demo》摘录.md";
+    const excerptPath = "epub-books/anno/demo.md";
 
     expect(store.resolveEpubSourceForExcerpt(excerptPath, chunk)).toBe(inferredEpub);
 
